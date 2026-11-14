@@ -1,0 +1,9 @@
+# Real sharded MongoDB cluster: 1 config-server replica set, 2 shard replica sets (2 nodes each), 1 mongos router.
+# Bring up with:  docker compose -f docker-compose.sharded.yml up -d   then run setup_sharded.sh
+services:
+  cfg1:   { image: "mongo:7", container_name: cfg1,   command: ["--configsvr","--replSet","cfgrs","--port","27019","--bind_ip_all"] }
+  s1a:    { image: "mongo:7", container_name: s1a,    command: ["--shardsvr","--replSet","shard1","--port","27018","--bind_ip_all"] }
+  s1b:    { image: "mongo:7", container_name: s1b,    command: ["--shardsvr","--replSet","shard1","--port","27018","--bind_ip_all"] }
+  s2a:    { image: "mongo:7", container_name: s2a,    command: ["--shardsvr","--replSet","shard2","--port","27018","--bind_ip_all"] }
+  s2b:    { image: "mongo:7", container_name: s2b,    command: ["--shardsvr","--replSet","shard2","--port","27018","--bind_ip_all"] }
+  mongos: { image: "mongo:7", container_name: mongos, depends_on: [cfg1], command: ["mongos","--configdb","cfgrs/cfg1:27019","--bind_ip_all"], ports: ["27117:27017"] }
