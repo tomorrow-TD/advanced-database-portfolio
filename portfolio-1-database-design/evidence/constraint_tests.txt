@@ -1,0 +1,79 @@
+== TABLES, COLUMNS AND FOREIGN KEYS ==
+
+[account]
+  account_id           INTEGER           PK
+  account_number       TEXT     NOT NULL 
+  customer_id          INTEGER  NOT NULL 
+  account_type         TEXT     NOT NULL 
+  balance_kobo         INTEGER  NOT NULL 
+  status               TEXT     NOT NULL 
+  opened_at            TEXT     NOT NULL 
+  FK customer_id -> customer.customer_id
+
+[audit_log]
+  audit_id             INTEGER           PK
+  account_id           INTEGER  NOT NULL 
+  event                TEXT     NOT NULL 
+  detail               TEXT              
+  logged_at            TEXT     NOT NULL 
+  FK account_id -> account.account_id
+
+[branch]
+  branch_id            INTEGER           PK
+  branch_name          TEXT     NOT NULL 
+  city                 TEXT     NOT NULL 
+  state                TEXT     NOT NULL 
+
+[customer]
+  customer_id          INTEGER           PK
+  full_name            TEXT     NOT NULL 
+  email                TEXT     NOT NULL 
+  phone                TEXT     NOT NULL 
+  bvn                  TEXT     NOT NULL 
+  branch_id            INTEGER  NOT NULL 
+  created_at           TEXT     NOT NULL 
+  FK branch_id -> branch.branch_id
+
+[transfer]
+  transfer_id          INTEGER           PK
+  from_account_id      INTEGER  NOT NULL 
+  to_account_id        INTEGER  NOT NULL 
+  amount_kobo          INTEGER  NOT NULL 
+  status               TEXT     NOT NULL 
+  reference            TEXT     NOT NULL 
+  created_at           TEXT     NOT NULL 
+  FK to_account_id -> account.account_id
+  FK from_account_id -> account.account_id
+
+[txn_ledger]
+  txn_id               INTEGER           PK
+  account_id           INTEGER  NOT NULL 
+  transfer_id          INTEGER           
+  txn_type             TEXT     NOT NULL 
+  amount_kobo          INTEGER  NOT NULL 
+  balance_after_kobo   INTEGER  NOT NULL 
+  created_at           TEXT     NOT NULL 
+  FK transfer_id -> transfer.transfer_id
+  FK account_id -> account.account_id
+
+== CONSTRAINT TESTS (each row below SHOULD be rejected) ==
+PASS rejected    : Duplicate email (UNIQUE)
+                   -> UNIQUE constraint failed: customer.email
+PASS rejected    : BVN wrong length (CHECK)
+                   -> CHECK constraint failed: length(bvn) = 11
+PASS rejected    : Customer with non-existent branch (FK)
+                   -> FOREIGN KEY constraint failed
+PASS rejected    : Negative balance / overdraft (CHECK)
+                   -> CHECK constraint failed: balance_kobo >= 0
+PASS rejected    : Invalid account type (CHECK)
+                   -> CHECK constraint failed: account_type IN ('SAVINGS','CURRENT')
+PASS rejected    : Zero-amount transfer (CHECK)
+                   -> CHECK constraint failed: amount_kobo > 0
+PASS rejected    : Self transfer (CHECK)
+                   -> CHECK constraint failed: from_account_id <> to_account_id
+PASS rejected    : Duplicate transfer reference / idempotency (UNIQUE)
+                   -> UNIQUE constraint failed: transfer.reference
+PASS rejected    : Delete a customer who owns accounts (FK RESTRICT)
+                   -> FOREIGN KEY constraint failed
+
+RESULT: all constraints enforced
