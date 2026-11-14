@@ -15,6 +15,8 @@ JOBS = [  # (evidence txt, png name, window title / command shown)
  ("portfolio-2-query-optimisation/evidence/execution_plans_and_timings.txt", "P2_execution_plans_and_timings.png", "python benchmark.py"),
  ("portfolio-3-transactions-concurrency/evidence/transaction_output.txt", "P3_sqlite_transactions.png", "python transactions_demo.py"),
  ("portfolio-3-transactions-concurrency/evidence/postgres_real_output.txt", "P3_postgresql_isolation.png", "python postgres_isolation_demo.py   (PostgreSQL 16 in Docker)"),
+ ("portfolio-3-transactions-concurrency/evidence/postgres_write_skew_output.txt", "P3_write_skew.png", "python postgres_write_skew_demo.py   (PostgreSQL 16)"),
+ ("portfolio-5-distributed-cloud/evidence/sharded_cluster_real_output.txt", "P5_sharded_cluster.png", "docker compose -f docker-compose.sharded.yml up -d ; mongosh sharded_demo.js"),
  ("portfolio-4-nosql/evidence/mongo_output.txt", "P4_mongo_demo_real_server.png", "python mongo_demo.py   (MongoDB 7, Docker)"),
  ("portfolio-4-nosql/evidence/mongosh_real_output.txt", "P4_mongosh_transaction.png", "mongosh mongosh_script.js   (3-node replica set)"),
  ("portfolio-5-distributed-cloud/evidence/sim_output.txt", "P5_shard_replica_simulation.png", "python shard_replica_sim.py"),
