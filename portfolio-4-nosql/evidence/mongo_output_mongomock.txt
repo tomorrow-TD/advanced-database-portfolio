@@ -1,0 +1,63 @@
+Backend: mongomock (in-memory EMULATION, not a real server)
+
+collections: customers=200, transactions=5000, notifications=3
+
+Sample customer document (accounts embedded, optional 'business' sub-document):
+{
+  "_id": 7,
+  "full_name": "Customer 7",
+  "email": "c7@afripay.test",
+  "branch": {
+    "name": "Ikeja",
+    "state": "Lagos"
+  },
+  "kyc": {
+    "bvn": "00000000007",
+    "tier": 1
+  },
+  "accounts": [
+    {
+      "account_number": "0000007000",
+      "type": "SAVINGS",
+      "balance_kobo": 0,
+      "status": "ACTIVE"
+    },
+    {
+      "account_number": "0000007001",
+      "type": "SAVINGS",
+      "balance_kobo": 0,
+      "status": "ACTIVE"
+    }
+  ],
+  "business": {
+    "name": "Biz 7",
+    "rc_number": "RC7"
+  }
+}
+
+--- Q1  one read returns customer + all accounts (no join needed)
+{"full_name": "Customer 10", "accounts": [{"account_number": "0000010000", "type": "CURRENT"}], "_id": 10}
+
+--- Q2  last 3 transactions of an account (served by compound index account_number+at on a real server)
+  2025-10-22 02:13 TRANSFER_IN     311547
+  2025-10-16 19:01 TRANSFER_IN     313943
+  2025-10-13 08:03 WITHDRAWAL      121113
+
+--- Q3  aggregation: total WITHDRAWAL value per channel
+  MOBILE  count= 359 naira=865,954
+  BRANCH  count= 302 naira=763,297
+  WEB     count= 302 naira=761,056
+  USSD    count= 291 naira=728,632
+
+--- Q4  flexible schema: customers that have a business profile
+  ids: [7, 14, 21, 28, 35] ...
+
+--- Q5  update an embedded account balance atomically (single-document atomicity)
+  matched=1 modified=1  new balance=250000
+
+--- Q6  notifications with different shapes in ONE collection
+  {"customer_id": 1, "channel": "SMS"}
+  {"customer_id": 1, "channel": "PUSH"}
+  {"customer_id": 2, "channel": "EMAIL"}
+
+RESULT: all checks passed

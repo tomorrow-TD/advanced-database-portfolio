@@ -1,0 +1,38 @@
+$ mongosh "mongodb://mongo1,mongo2,mongo3/afripay?replicaSet=afripay-rs" mongosh_script.js
+winning plan stage: IXSCAN | docsExamined=3 | keysExamined=3
+COMMITTED: moved 1000 kobo
+{
+  _id: 7,
+  accounts: [
+    {
+      account_number: '0000007000',
+      type: 'SAVINGS',
+      balance_kobo: 4000,
+      status: 'ACTIVE'
+    },
+    {
+      account_number: '0000007001',
+      type: 'SAVINGS',
+      balance_kobo: 1000,
+      status: 'ACTIVE'
+    }
+  ]
+}
+ROLLED BACK: insufficient funds
+{
+  _id: 7,
+  accounts: [
+    {
+      account_number: '0000007000',
+      type: 'SAVINGS',
+      balance_kobo: 4000,
+      status: 'ACTIVE'
+    },
+    {
+      account_number: '0000007001',
+      type: 'SAVINGS',
+      balance_kobo: 1000,
+      status: 'ACTIVE'
+    }
+  ]
+}
