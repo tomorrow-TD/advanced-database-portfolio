@@ -1,0 +1,14 @@
+Server: PostgreSQL 16.16 (Debian 16.16-1.pgdg13+
+Rule: combined balance of customer 7's two accounts must stay >= 0 (start: 100000 + 100000)
+
+== REPEATABLE READ ==
+  teller 1 withdrew 150000 from account 1: COMMITTED (saw combined total 200000)
+  teller 2 withdrew 150000 from account 2: COMMITTED (saw combined total 200000)
+  final combined balance = -100000  -> RULE VIOLATED (write skew)
+
+== SERIALIZABLE ==
+  teller 1: SERIALIZATION FAILURE (SQLSTATE 40001) -> rolled back, must retry
+  teller 2 withdrew 150000 from account 2: COMMITTED (saw combined total 200000)
+  final combined balance = 50000  -> rule preserved
+
+RESULT: write skew reproduced under REPEATABLE READ and prevented by SERIALIZABLE (retry needed)

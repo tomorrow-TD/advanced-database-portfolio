@@ -1,0 +1,41 @@
+==============================================================================
+1. COMMIT - transfer 30,000 kobo from A1 to A2
+   before: A1=  100000  A2=  100000  total=200000  ledger_rows=0
+   after COMMIT : A1=   70000  A2=  130000  total=200000  ledger_rows=2
+
+2. ROLLBACK - crash after the debit but before the credit
+   error: simulated crash after debit, before credit
+   after ROLLBACK: A1=   70000  A2=  130000  total=200000  ledger_rows=2
+   -> balances and ledger unchanged: the debit was undone (Atomicity)
+
+3. CHECK-CONSTRAINT FAILURE - overdraft attempt of 999,999 kobo
+   rejected: CHECK constraint failed: balance_kobo >= 0
+   after ROLLBACK: A1=   70000  A2=  130000  total=200000  ledger_rows=2
+   failed transfer rows persisted: 0 (insert was rolled back too)
+
+4. REVERSAL - compensating transaction for transfer #1
+   after REVERSAL: A1=  100000  A2=  100000  total=200000  ledger_rows=4
+   -> A1/A2 back to 100,000 each; history preserved (ledger is append-only)
+
+5. RACE CONDITION (LOST UPDATE) - two clients withdraw 20,000 and 30,000 from A1 (balance 100,000) at once
+   expected final balance 50,000, actual 70000  -> LOST UPDATE REPRODUCED
+
+6. FIX A - atomic UPDATE (database applies the arithmetic under its own lock)
+   final balance 50000  (expected 50,000) -> CORRECT
+
+7. FIX B - BEGIN IMMEDIATE (pessimistic lock) around read-modify-write, 5 clients x 10,000
+   final balance 50000  (expected 50,000) -> CORRECT
+
+8. ISOLATION - reader vs uncommitted writer (WAL snapshot isolation)
+   writer sees its own change : 0
+   reader sees (uncommitted)  : 100000   <- no dirty read
+   after writer ROLLBACK reader: 100000
+   repeatable read: reader's txn first read 100000, after other client committed 55 it still reads 100000
+   new txn now reads 55
+
+9. CONCURRENT TRANSFERS + AUDIT - 8 threads x 25 transfers between A1/A2 using the safe transfer()
+   after 200 concurrent transfers: A1=  100000  A2=  100000  total=200000  ledger_rows=400
+   completed transfers=200, unexpected errors=0, accounts disagreeing with ledger=0
+   money conserved: True
+
+RESULT: ALL SCENARIOS BEHAVED AS EXPECTED

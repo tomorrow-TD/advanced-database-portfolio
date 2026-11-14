@@ -1,0 +1,18 @@
+Server: PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1) on x86_64-pc-linu
+
+== A. NON-REPEATABLE READ ==
+  READ COMMITTED  : session1 read 100000, then (after session2 committed 55) read 55  -> NON-REPEATABLE READ occurred
+  REPEATABLE READ : session1 read 100000, then (after session2 committed 55) read 100000  -> snapshot held, repeatable
+
+== B. LOST UPDATE PREVENTED WITH ROW LOCK (SELECT ... FOR UPDATE) ==
+  S1 locked row, reads 100000
+  S2 requests FOR UPDATE (should block)
+  S1 committed -20000
+  S2 unblocked after 1.5s, reads 80000
+  final balance = 50000 (expected 50000: no lost update)
+
+== C. DEADLOCK AND LOCK ORDERING ==
+  opposite lock order      : T1 1->2: DEADLOCK DETECTED -> this txn aborted by PostgreSQL | T2 2->1: committed
+  same order (lower id 1st): T1 1->2: committed | T2 1->2: committed
+
+RESULT: PostgreSQL scenarios behaved as expected
