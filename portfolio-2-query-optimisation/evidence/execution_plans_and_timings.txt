@@ -1,0 +1,85 @@
+
+################ BEFORE ################
+
+--- Q1_statement  | rows=3 | median=20.29 ms
+   PLAN: SCAN txn_ledger
+   PLAN: USE TEMP B-TREE FOR ORDER BY
+
+--- Q2_daily_volume  | rows=30 | median=24.85 ms
+   PLAN: SCAN txn_ledger
+   PLAN: USE TEMP B-TREE FOR GROUP BY
+
+--- Q3_top_depositors  | rows=10 | median=124.85 ms
+   PLAN: SCAN l
+   PLAN: SEARCH a USING INTEGER PRIMARY KEY (rowid=?)
+   PLAN: SEARCH c USING INTEGER PRIMARY KEY (rowid=?)
+   PLAN: USE TEMP B-TREE FOR GROUP BY
+   PLAN: USE TEMP B-TREE FOR ORDER BY
+
+--- Q4_branch_balances  | rows=8 | median=7.47 ms
+   PLAN: SCAN a
+   PLAN: SEARCH c USING INTEGER PRIMARY KEY (rowid=?)
+   PLAN: SEARCH b USING INTEGER PRIMARY KEY (rowid=?)
+   PLAN: USE TEMP B-TREE FOR GROUP BY
+   PLAN: USE TEMP B-TREE FOR count(DISTINCT)
+   PLAN: USE TEMP B-TREE FOR ORDER BY
+
+--- Q5_email_lookup  | rows=1 | median=0.09 ms
+   PLAN: SEARCH customer USING INDEX sqlite_autoindex_customer_1 (email=?)
+
+--- Q6_audit_balance  | rows=0 | median=1781.23 ms
+   PLAN: SCAN a
+   PLAN: CORRELATED SCALAR SUBQUERY 2
+   PLAN: SCAN l
+   PLAN: CORRELATED SCALAR SUBQUERY 1
+   PLAN: SCAN l
+
+--- Q7_large_withdrawals  | rows=20 | median=15.13 ms
+   PLAN: SCAN txn_ledger
+   PLAN: USE TEMP B-TREE FOR ORDER BY
+
+################ AFTER ################
+
+--- Q1_statement  | rows=3 | median=0.09 ms
+   PLAN: SEARCH txn_ledger USING INDEX idx_ledger_account_created (account_id=? AND created_at>? AND created_at<?)
+
+--- Q2_daily_volume  | rows=30 | median=6.39 ms
+   PLAN: SEARCH txn_ledger USING COVERING INDEX idx_ledger_type_created_amt (ANY(txn_type) AND created_at>? AND created_at<?)
+   PLAN: USE TEMP B-TREE FOR GROUP BY
+
+--- Q3_top_depositors  | rows=10 | median=18.74 ms
+   PLAN: SCAN c
+   PLAN: SEARCH a USING COVERING INDEX idx_account_customer (customer_id=?)
+   PLAN: SEARCH l USING COVERING INDEX idx_ledger_account_type_amt (account_id=? AND txn_type=?)
+   PLAN: USE TEMP B-TREE FOR ORDER BY
+
+--- Q4_branch_balances  | rows=8 | median=2.53 ms
+   PLAN: SCAN b USING COVERING INDEX sqlite_autoindex_branch_1
+   PLAN: SEARCH c USING COVERING INDEX idx_customer_branch (branch_id=?)
+   PLAN: SEARCH a USING INDEX idx_account_customer (customer_id=?)
+   PLAN: USE TEMP B-TREE FOR count(DISTINCT)
+   PLAN: USE TEMP B-TREE FOR ORDER BY
+
+--- Q5_email_lookup  | rows=1 | median=0.03 ms
+   PLAN: SEARCH customer USING INDEX sqlite_autoindex_customer_1 (email=?)
+
+--- Q6_audit_balance  | rows=0 | median=7.89 ms
+   PLAN: SCAN a
+   PLAN: CORRELATED SCALAR SUBQUERY 2
+   PLAN: SEARCH l USING INDEX idx_ledger_account_txn (account_id=?)
+   PLAN: CORRELATED SCALAR SUBQUERY 1
+   PLAN: SEARCH l USING INDEX idx_ledger_account_txn (account_id=?)
+
+--- Q7_large_withdrawals  | rows=20 | median=1.05 ms
+   PLAN: SEARCH txn_ledger USING INDEX idx_ledger_type_created_amt (txn_type=? AND created_at>?)
+   PLAN: USE TEMP B-TREE FOR ORDER BY
+
+================ SUMMARY (median ms of 5 runs, 200,000 ledger rows) ================
+Query                       Before     After  Speed-up
+Q1_statement                 20.29      0.09    220.7x
+Q2_daily_volume              24.85      6.39      3.9x
+Q3_top_depositors           124.85     18.74      6.7x
+Q4_branch_balances            7.47      2.53      2.9x
+Q5_email_lookup               0.09      0.03      2.6x
+Q6_audit_balance           1781.23      7.89    225.8x
+Q7_large_withdrawals         15.13      1.05     14.4x
