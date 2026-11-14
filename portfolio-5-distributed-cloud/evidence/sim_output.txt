@@ -1,0 +1,18 @@
+1. HASH SHARDING - 30,000 accounts over 3 shards
+   shard0: 10130 rows
+   shard1: 9981 rows
+   shard2: 9889 rows
+   point lookup by shard key touches ONE shard: account 0000004321 -> shard1
+   query WITHOUT shard key (balance > 99999) must scatter-gather ALL 3 shards: 30000 rows
+   adding a 4th shard with naive hash%N would re-home 76% of keys -> use consistent hashing / chunk-based sharding in production
+
+2. ASYNC REPLICATION - write to primary, read from replicas
+   primary=40000  replica1=40000  replica2(lagging)=100000
+   -> reading replica2 shows STALE balance 100000: eventual consistency. Banking mitigation: read-your-writes from primary for balance/transfer screens; replicas for statements/reports.
+
+3. FAILOVER - primary crashes
+   ASYNC: if primary died before replication, promoting a replica loses the last acknowledged write (data loss = RPO > 0).
+   promoted replica has balance 25000 but the old primary acknowledged 10000 -> 1 write lost.
+   SYNC / majority write concern: ack only after >=1 replica applies it -> RPO=0 but each write waits on the network (higher latency, lower availability if replicas are down).
+
+RESULT: simulation completed; assertions passed

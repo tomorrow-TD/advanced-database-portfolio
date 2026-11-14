@@ -1,0 +1,28 @@
+$ docker exec mongos mongosh --quiet /tmp/sharded_demo.js
+total documents via mongos: 30000
+
+== data distribution per shard ==
+
+== QUERY ON SHARD KEY (customer_id = 12345) ==
+stage: SINGLE_SHARD | shards contacted: shard1
+
+== QUERY NOT ON SHARD KEY (account_number = '0000012345') ==
+stage: SHARD_MERGE | shards contacted: shard1,shard2
+
+== AGGREGATION runs on all shards and merges at mongos (balance per branch) ==
+{"_id":"Abuja","n":7500,"total_naira":1199925}
+{"_id":"Ikeja","n":7500,"total_naira":1200150}
+{"_id":"Kano","n":7500,"total_naira":1200000}
+{"_id":"PH","n":7500,"total_naira":1200075}
+
+$ db.aggregate([{$shardedDataDistribution:{}}])   -- documents owned per shard
+shard1 owns 14779 documents
+shard2 owns 15221 documents
+
+$ docker ps (cluster nodes)
+cfg1	mongo:7	Up 2 minutes
+mongos	mongo:7	Up About a minute
+s1a	mongo:7	Up 2 minutes
+s1b	mongo:7	Up 2 minutes
+s2a	mongo:7	Up 2 minutes
+s2b	mongo:7	Up 2 minutes
